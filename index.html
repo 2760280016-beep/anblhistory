@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nationalism Review App</title>
+    
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React and ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel to handle JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        /* Custom styles for the flip animation */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        /* Hide scrollbar for cleaner look */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-slate-800 font-sans">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- ICONS (Inline SVGs to replace Lucide dependency for single-file portability) ---
+        const GraduationCap = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        );
+        const Brain = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/></svg>
+        );
+        const Clock = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        );
+        const ListIcon = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        );
+        const ChevronLeft = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="15 18 9 12 15 6"/></svg>
+        );
+        const ChevronRight = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="9 18 15 12 9 6"/></svg>
+        );
+        const CheckCircle = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        );
+        const BookOpen = ({ className }) => (
+             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        );
+
+        // --- MAIN APP COMPONENT ---
+        const FlashcardApp = () => {
+            const [currentTab, setCurrentTab] = useState('flashcards'); // 'flashcards', 'timeline', 'list'
+            const [currentCardIndex, setCurrentCardIndex] = useState(0);
+            const [isFlipped, setIsFlipped] = useState(false);
+            const [masteredCards, setMasteredCards] = useState([]);
+            const [filter, setFilter] = useState('all'); // 'all', 'Germany', 'Italy', 'Austria/Ottoman', 'Russia'
+
+            // Data Source: Based on Chapter 22 "Nationalism Triumphs in Europe"
+            const flashcards = [
+                // --- SECTION 1 & 2: GERMANY ---
+                {
+                    id: 1,
+                    category: 'Germany',
+                    term: 'Otto von Bismarck',
+                    definition: 'The "Iron Chancellor" of Prussia who unified Germany.',
+                    explanation: 'A master of Realpolitik, he used "blood and iron" (war and industry) rather than speeches to unify German states under Prussian rule.',
+                    trick: 'Think "Bis-MARK": He left a mark of iron on the map of Europe.'
+                },
+                {
+                    id: 2,
+                    category: 'Germany',
+                    term: 'Realpolitik',
+                    definition: 'Realistic politics based on the needs of the state.',
+                    explanation: 'Power is more important than principles. Do whatever is necessary to achieve the goal, regardless of ideology or ethics.',
+                    trick: 'Realpolitik = "Real" world politics (not fantasy or ideals).'
+                },
+                {
+                    id: 3,
+                    category: 'Germany',
+                    term: '"Blood and Iron"',
+                    definition: 'Bismarck\'s famous speech/policy for unification.',
+                    explanation: 'He believed decisions were made by war (blood) and industry/military strength (iron), not liberal constitutions.',
+                    trick: 'Blood = Soldiers, Iron = Weapons. The tools of a conqueror.'
+                },
+                {
+                    id: 4,
+                    category: 'Germany',
+                    term: 'Zollverein',
+                    definition: 'Prussian economic union that dismantled tariff barriers.',
+                    explanation: 'It united German states economically before they were united politically, paving the way for Bismarck.',
+                    trick: 'Zollverein sounds like "Toll-Free-In". It made trade toll-free inside Germany.'
+                },
+                {
+                    id: 5,
+                    category: 'Germany',
+                    term: 'Kaiser',
+                    definition: 'The title of the German emperor.',
+                    explanation: 'Derived from the Roman title "Caesar". William I became the first Kaiser of the Second Reich.',
+                    trick: 'Kaiser rolls are king-sized rolls. Kaiser = King/Emperor.'
+                },
+                {
+                    id: 6,
+                    category: 'Germany',
+                    term: 'Second Reich',
+                    definition: 'The German Empire founded in 1871.',
+                    explanation: 'German nationalists considered it the heir to the Holy Roman Empire (the First Reich).',
+                    trick: '1st = Holy Roman, 2nd = Bismarck\'s Germany, 3rd = Hitler (later).'
+                },
+                {
+                    id: 7,
+                    category: 'Germany',
+                    term: 'Kulturkampf',
+                    definition: 'Bismarck\'s "Battle for Civilization" against the Catholic Church.',
+                    explanation: 'He feared Catholics were more loyal to the Pope than the German state. It largely backfired, strengthening the Catholic Center Party.',
+                    trick: 'Kultur-Kampf = Culture-Camp-Fight. Bismarck fighting for German culture against the Pope.'
+                },
+                {
+                    id: 8,
+                    category: 'Germany',
+                    term: 'Schleswig and Holstein',
+                    definition: 'Provinces seized by Prussia and Austria from Denmark (1864).',
+                    explanation: 'This war was a setup by Bismarck to later provoke a war with Austria over the spoils.',
+                    trick: 'Two names, two owners (Prussia/Austria)... until Prussia took both.'
+                },
+                {
+                    id: 9,
+                    category: 'Germany',
+                    term: 'Austro-Prussian War',
+                    definition: '1866 war where Prussia defeated Austria in just 7 weeks.',
+                    explanation: 'Ended Austrian dominance in German lands; led to the North German Confederation.',
+                    trick: 'Also called the "Seven Weeks War" - A quick kick to Austria.'
+                },
+                {
+                    id: 10,
+                    category: 'Germany',
+                    term: 'Franco-Prussian War',
+                    definition: '1870 war sparked by the Ems Dispatch; led to German unification.',
+                    explanation: 'Napoleon III declared war, lost, and Germany was crowned at Versailles (humiliating France).',
+                    trick: 'The "Final Push" War. F-P (Franco-Prussian) = Final Piece of the puzzle.'
+                },
+                {
+                    id: 11,
+                    category: 'Germany',
+                    term: 'Ems Dispatch',
+                    definition: 'A telegram edited by Bismarck to insult the French.',
+                    explanation: 'It made it look like King William I insulted the French ambassador. It successfully goaded France into declaring war.',
+                    trick: 'Ems = Edited Message Sparks (war).'
+                },
+                {
+                    id: 12,
+                    category: 'Germany',
+                    term: 'William II',
+                    definition: 'The Kaiser who asked Bismarck to resign.',
+                    explanation: 'Believed in divine right rule. "There is only one master in the Reich, and that is I." Expanded the navy/military.',
+                    trick: 'William the "Second" wanted to be "First" (fired Bismarck).'
+                },
+                {
+                    id: 13,
+                    category: 'Germany',
+                    term: 'Social Welfare',
+                    definition: 'Programs to help certain groups of people (health, accident insurance).',
+                    explanation: 'Bismarck introduced these to woo workers away from Socialism. If the state takes care of you, you won\'t revolt.',
+                    trick: 'Social Welfare = Well-faring society. (Bismarck paid for it to stop the socialists).'
+                },
+                {
+                    id: 14,
+                    category: 'Germany',
+                    term: 'Social Democratic Party',
+                    definition: 'German Marxist party calling for parliamentary democracy.',
+                    explanation: 'Bismarck tried to dissolve them, failed, then tried to appease them with social welfare.',
+                    trick: 'SDP = Socialists Demanding Power.'
+                },
+                {
+                    id: 15,
+                    category: 'Germany',
+                    term: 'Bundesrat',
+                    definition: 'The upper house of the German legislature (appointed by rulers).',
+                    explanation: 'They could veto the Reichstag. Kept power with the aristocracy.',
+                    trick: 'Bundes-RAT = The Aristoc-RATS at the top.'
+                },
+                {
+                    id: 16,
+                    category: 'Germany',
+                    term: 'Reichstag',
+                    definition: 'The lower house of the German legislature (elected by men).',
+                    explanation: 'Represented the people, but had limited real power compared to the Kaiser/Chancellor.',
+                    trick: 'Reich-STAG = The stag (male deer) party. Universal male suffrage.'
+                },
+                {
+                    id: 17,
+                    category: 'Germany',
+                    term: 'House of Krupp',
+                    definition: 'German industrial giant producing steel and weapons.',
+                    explanation: 'Symbol of German industrial might that supported the military.',
+                    trick: 'Krupp sounds like "Crop". They grew a crop of steel guns.'
+                },
+
+                // --- SECTION 3: ITALY ---
+                {
+                    id: 18,
+                    category: 'Italy',
+                    term: 'Giuseppe Mazzini',
+                    definition: 'Nationalist leader who founded "Young Italy".',
+                    explanation: 'The "Soul" of unification. He spent much of his life in exile plotting a republic.',
+                    trick: 'Mazzini = Magazine. He wrote about and published the idea of Italy.'
+                },
+                {
+                    id: 19,
+                    category: 'Italy',
+                    term: 'Young Italy',
+                    definition: 'Secret society founded by Mazzini.',
+                    explanation: 'Goal: "To constitute Italy, one, free, independent, republican nation."',
+                    trick: 'Young Italy needed to grow up into One Italy.'
+                },
+                {
+                    id: 20,
+                    category: 'Italy',
+                    term: 'Camillo Cavour',
+                    definition: 'Prime Minister of Sardinia; the "Brain" of unification.',
+                    explanation: 'A crafty politician who used Realpolitik, improved the economy, and manipulated France to help fight Austria.',
+                    trick: 'Cavour = CLEVER. The Clever Brain.'
+                },
+                {
+                    id: 21,
+                    category: 'Italy',
+                    term: 'Giuseppe Garibaldi',
+                    definition: 'Leader of the "Red Shirts"; the "Sword" of unification.',
+                    explanation: 'Captured Sicily and Naples, then patriotically handed them over to Victor Emmanuel II to unify the country.',
+                    trick: 'Garibaldi = Gary\'s Bald Force. The muscle/sword.'
+                },
+                {
+                    id: 22,
+                    category: 'Italy',
+                    term: 'Red Shirts',
+                    definition: 'Garibaldi\'s volunteer army.',
+                    explanation: 'They swept through southern Italy dismantling the Bourbon rule.',
+                    trick: 'Red = Blood/Action. The soldiers on the ground.'
+                },
+                {
+                    id: 23,
+                    category: 'Italy',
+                    term: 'Victor Emmanuel II',
+                    definition: 'King of Sardinia who became the first King of Italy.',
+                    explanation: 'The constitutional monarch who served as the figurehead for the unification movement.',
+                    trick: 'Victor = Victory. The King who won the crown.'
+                },
+                {
+                    id: 24,
+                    category: 'Italy',
+                    term: 'Risorgimento',
+                    definition: 'The Italian nationalist movement.',
+                    explanation: 'Means "resurgence" or "rebirth". The drive to revive the glory of Rome.',
+                    trick: 'Risorgimento -> Rise-Again-mento.'
+                },
+                {
+                    id: 25,
+                    category: 'Italy',
+                    term: 'Anarchists',
+                    definition: 'People who want to abolish all government.',
+                    explanation: 'Caused turmoil in the new Italian state, turning to sabotage and violence.',
+                    trick: 'An-archist = An (No) - Archy (Ruler).'
+                },
+                {
+                    id: 26,
+                    category: 'Italy',
+                    term: 'Emigration',
+                    definition: 'Movement away from one\'s homeland.',
+                    explanation: 'Many Italians moved to the USA/Canada due to population explosion and tension after unification.',
+                    trick: 'E-migration = Exiting.'
+                },
+
+                // --- SECTION 4: AUSTRIA / OTTOMAN ---
+                {
+                    id: 27,
+                    category: 'Austria/Ottoman',
+                    term: 'Francis Joseph',
+                    definition: 'Emperor of Austria and King of Hungary.',
+                    explanation: 'Ruled the Hapsburg empire during its decline (until WWI). granted limited reforms but failed to satisfy nationalists.',
+                    trick: 'Francis the Fading. Ruled a fading empire.'
+                },
+                {
+                    id: 28,
+                    category: 'Austria/Ottoman',
+                    term: 'Ferenc Deak',
+                    definition: 'Moderate Hungarian leader who helped work out the Dual Monarchy.',
+                    explanation: 'The architect of the Compromise of 1867.',
+                    trick: 'Deak made the Deal (for Dual Monarchy).'
+                },
+                {
+                    id: 29,
+                    category: 'Austria/Ottoman',
+                    term: 'Dual Monarchy',
+                    definition: 'The compromise creating "Austria-Hungary".',
+                    explanation: 'Austria and Hungary were separate states with their own constitutions but shared a ruler (Francis Joseph), finance, and defense.',
+                    trick: 'Dual = Two. Two countries, one King.'
+                },
+                {
+                    id: 30,
+                    category: 'Austria/Ottoman',
+                    term: '"The Sick Man of Europe"',
+                    definition: 'Nickname for the Ottoman Empire.',
+                    explanation: 'It was collapsing due to nationalist revolts and European powers picking it apart.',
+                    trick: 'Sick man needs a doctor (or a funeral). Europe was waiting for the funeral to take the land.'
+                },
+                {
+                    id: 31,
+                    category: 'Austria/Ottoman',
+                    term: 'Balkan Powder Keg',
+                    definition: 'The Balkan region (S.E. Europe) ready to explode.',
+                    explanation: 'Competing nationalist groups and interference by great powers made it a dangerous tension point.',
+                    trick: 'Powder Keg = A barrel of gunpowder. One spark (assassination) blows it up.'
+                },
+                {
+                    id: 32,
+                    category: 'Austria/Ottoman',
+                    term: 'Slavic Groups',
+                    definition: 'Ethnic groups (Czechs, Slovaks, Poles, Serbs, etc.) within the Hapsburg Empire.',
+                    explanation: 'They were unhappy with the Dual Monarchy because only Hungarians got independence, leaving Slavs powerless.',
+                    trick: 'Slavs were "Slaves" to the system (felt left out).'
+                },
+
+                // --- SECTION 5: RUSSIA ---
+                {
+                    id: 33,
+                    category: 'Russia',
+                    term: 'Colossus',
+                    definition: 'A giant; reference to Russia\'s size and influence.',
+                    explanation: 'Europeans feared Russia\'s size but looked down on its lack of industrialization.',
+                    trick: 'Colossus of Rhodes = Giant Statue. Russia = Giant Country.'
+                },
+                {
+                    id: 34,
+                    category: 'Russia',
+                    term: 'Serfdom',
+                    definition: 'System where laborers are bound to the land/masters.',
+                    explanation: 'A key obstacle to Russian progress. Kept the economy backward while the rest of Europe industrialized.',
+                    trick: 'Serf = Surf. Stuck in the "dirt/surf" of the land.'
+                },
+                {
+                    id: 35,
+                    category: 'Russia',
+                    term: 'Alexander II',
+                    definition: 'The reforming Tsar; the "Emancipator".',
+                    explanation: 'Freed the serfs (1861), set up zemstvos. Assassinated by radicals.',
+                    trick: 'Alex II gave a 2nd chance to serfs.'
+                },
+                {
+                    id: 36,
+                    category: 'Russia',
+                    term: 'Crimean War',
+                    definition: 'War where Russia lost to Britain/France/Ottomans.',
+                    explanation: 'Revealed Russia\'s backwardness (no railroads, bad military). Triggered reforms by Alexander II.',
+                    trick: 'Crimea = Crying. Russia was crying after this defeat.'
+                },
+                {
+                    id: 37,
+                    category: 'Russia',
+                    term: 'Emancipation',
+                    definition: 'The freeing of the serfs (1861).',
+                    explanation: 'Peasants were free but had to buy land (often too small/poor), leading to continued poverty and discontent.',
+                    trick: 'E-man-cipation = Every Man is Free.'
+                },
+                {
+                    id: 38,
+                    category: 'Russia',
+                    term: 'Zemstvos',
+                    definition: 'Elected local assemblies in Russia.',
+                    explanation: 'Responsible for road repair, schools, agriculture. Gave Russians some experience with self-government.',
+                    trick: 'Zemstvos = "Z"elf-government (Self-government).'
+                },
+                {
+                    id: 39,
+                    category: 'Russia',
+                    term: 'Russification',
+                    definition: 'Program by Alexander III to suppress non-Russian cultures.',
+                    explanation: 'One language (Russian), one church (Orthodox). Persecuted Poles, Muslims, Jews.',
+                    trick: 'Make everyone RUSSIAN (Russification).'
+                },
+                {
+                    id: 40,
+                    category: 'Russia',
+                    term: 'Pogroms',
+                    definition: 'Violent mob attacks on Jewish people.',
+                    explanation: 'Encouraged by the state under Alexander III. Led to mass emigration of Jews to the US.',
+                    trick: 'Pogrom sounds like "Grim". A grim fate for Jewish villages.'
+                },
+                {
+                    id: 41,
+                    category: 'Russia',
+                    term: 'Refugees',
+                    definition: 'People who flee their homeland to seek safety.',
+                    explanation: 'Large numbers of Russian Jews became refugees due to pogroms.',
+                    trick: 'Refuge = Safety. Seeking a safe place.'
+                },
+                {
+                    id: 42,
+                    category: 'Russia',
+                    term: 'Bloody Sunday',
+                    definition: '1905 massacre of peaceful protesters by the Tsar\'s troops.',
+                    explanation: 'Killed the people\'s faith in the Tsar ("Little Father"). Triggered the Revolution of 1905.',
+                    trick: 'Sunday is for church, but they got Blood instead. Turning point.'
+                },
+                {
+                    id: 43,
+                    category: 'Russia',
+                    term: 'October Manifesto',
+                    definition: 'Nicholas II\'s promise of freedom and a Duma.',
+                    explanation: 'Issued to stop the 1905 Revolution. It split the opposition (moderates vs socialists).',
+                    trick: 'October = Open. Opened the door to some democracy.'
+                },
+                {
+                    id: 44,
+                    category: 'Russia',
+                    term: 'Duma',
+                    definition: 'Elected national legislature in Russia.',
+                    explanation: 'Set up after 1905, but Nicholas II quickly dissolved it or limited its power when it criticized him.',
+                    trick: 'Duma = Doom-a. Doomed to fail because the Tsar ignored it.'
+                },
+                {
+                    id: 45,
+                    category: 'Russia',
+                    term: 'Peter Stolypin',
+                    definition: 'Conservative Prime Minister appointed by Nicholas II.',
+                    explanation: 'Used "carrot and stick": harsh repression (executions) + limited land reforms to regain peasant support.',
+                    trick: 'Stolypin\'s Necktie = The hangman\'s noose (he executed so many).'
+                },
+                {
+                    id: 46,
+                    category: 'Russia',
+                    term: 'Trans-Siberian Railroad',
+                    definition: 'Railroad linking European Russia to the Pacific.',
+                    explanation: 'Symbol of Russia\'s late industrialization.',
+                    trick: 'Trans = Across. Across the Siberian giant.'
+                },
+                {
+                    id: 47,
+                    category: 'Russia',
+                    term: 'Nicholas II',
+                    definition: 'The last Tsar of Russia.',
+                    explanation: 'Weak and ineffective. Ruled during Bloody Sunday and WWI. Forced to abdicate.',
+                    trick: 'Nick of time? No, he ran out of time.'
+                },
+                {
+                    id: 48,
+                    category: 'General',
+                    term: 'Nationalism',
+                    definition: 'Strong feeling of pride/devotion to one\'s country.',
+                    explanation: 'The double-edged sword: It unified Germany/Italy but destroyed Austria/Ottoman empires.',
+                    trick: 'Nation-alism = Putting the Nation above all.'
+                },
+                {
+                    id: 49,
+                    category: 'Germany',
+                    term: 'Annex',
+                    definition: 'To take control of land/territory.',
+                    explanation: 'Prussia annexed north German states after the war with Austria.',
+                    trick: 'Annex = Add Next. Add the next piece of land.'
+                },
+                {
+                    id: 50,
+                    category: 'Russia',
+                    term: 'Alexander III',
+                    definition: 'Reactionary Tsar who wiped out liberals.',
+                    explanation: 'Son of assassinated Alex II. Revived harsh methods, secret police, and Russification.',
+                    trick: 'Alex III = Three strikes you\'re out (for liberals).'
+                }
+            ];
+
+            const timelineData = [
+                { year: '1815', event: 'Congress of Vienna', detail: 'Redrew map of Europe; created German Confederation.', country: 'Europe' },
+                { year: '1831', event: 'Mazzini founds Young Italy', detail: 'Secret society to unify Italy.', country: 'Italy' },
+                { year: '1834', event: 'Zollverein created', detail: 'Prussian economic union removing tariffs.', country: 'Germany' },
+                { year: '1848', event: 'Revolutions in Europe', detail: 'Frankfurt Assembly offers throne to Prussian King (rejected). Revolts in Italy/Austria.', country: 'Europe' },
+                { year: '1852', event: 'Cavour becomes PM', detail: 'Begins strengthening Sardinia\'s economy.', country: 'Italy' },
+                { year: '1855', event: 'Crimean War', detail: 'Russia vs. Ottoman/Britain/France. Russia loses.', country: 'Russia' },
+                { year: '1859', event: 'War with Austria', detail: 'Sardinia (w/ France) defeats Austria; annexes Lombardy.', country: 'Italy' },
+                { year: '1861', event: 'Kingdom of Italy', detail: 'Victor Emmanuel II crowned King.', country: 'Italy' },
+                { year: '1861', event: 'Emancipation of Serfs', detail: 'Alexander II frees serfs in Russia.', country: 'Russia' },
+                { year: '1862', event: 'Bismarck\'s Rise', detail: 'Named Chancellor; delivers "Blood and Iron" speech.', country: 'Germany' },
+                { year: '1866', event: 'Austro-Prussian War', detail: 'Prussia defeats Austria; creates N. German Confederation. Italy gets Venetia.', country: 'Germany' },
+                { year: '1867', event: 'Dual Monarchy', detail: 'Austria-Hungary formed.', country: 'Austria' },
+                { year: '1870', event: 'Franco-Prussian War', detail: 'Prussia defeats France. Italy takes Rome.', country: 'Germany' },
+                { year: '1871', event: 'German Empire', detail: 'William I proclaimed Kaiser of Second Reich.', country: 'Germany' },
+                { year: '1871', event: 'Kulturkampf begins', detail: 'Bismarck attacks Catholic Church.', country: 'Germany' },
+                { year: '1881', event: 'Alexander II Assassinated', detail: 'Killed by terrorists; Alexander III begins repression.', country: 'Russia' },
+                { year: '1888', event: 'William II becomes Kaiser', detail: 'Grandson of William I takes throne.', country: 'Germany' },
+                { year: '1890', event: 'Bismarck Resigns', detail: 'William II forces him out.', country: 'Germany' },
+                { year: '1904', event: 'Russo-Japanese War', detail: 'Russia suffers humiliating defeats.', country: 'Russia' },
+                { year: '1905', event: 'Bloody Sunday', detail: 'Massacre sparks revolution; October Manifesto issued.', country: 'Russia' }
+            ];
+
+            const filteredCards = filter === 'all' 
+                ? flashcards 
+                : flashcards.filter(card => card.category === filter);
+
+            useEffect(() => {
+                setCurrentCardIndex(0);
+                setIsFlipped(false);
+            }, [filter]);
+
+            const handleNext = () => {
+                setIsFlipped(false);
+                setTimeout(() => {
+                    setCurrentCardIndex((prev) => (prev + 1) % filteredCards.length);
+                }, 150);
+            };
+
+            const handlePrev = () => {
+                setIsFlipped(false);
+                setTimeout(() => {
+                    setCurrentCardIndex((prev) => (prev - 1 + filteredCards.length) % filteredCards.length);
+                }, 150);
+            };
+
+            const toggleMastery = (id) => {
+                if (masteredCards.includes(id)) {
+                    setMasteredCards(masteredCards.filter(c => c !== id));
+                } else {
+                    setMasteredCards([...masteredCards, id]);
+                }
+            };
+
+            return (
+                <div className="min-h-screen bg-gray-50 text-slate-800 font-sans p-4 md:p-8">
+                
+                    {/* Header */}
+                    <header className="max-w-4xl mx-auto mb-6 flex flex-col md:flex-row justify-between items-center bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                        <div>
+                            <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+                                <GraduationCap className="text-blue-600" />
+                                Nationalism Review
+                            </h1>
+                            <p className="text-slate-500 text-sm mt-1">History Chapter 22 • Final Exam Prep</p>
+                        </div>
+                        <div className="flex gap-2 mt-4 md:mt-0 bg-slate-100 p-1 rounded-lg">
+                            <button 
+                                onClick={() => setCurrentTab('flashcards')}
+                                className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${currentTab === 'flashcards' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                            >
+                                <div className="flex items-center"><Brain className="w-4 h-4 mr-2" /> Cards</div>
+                            </button>
+                            <button 
+                                onClick={() => setCurrentTab('timeline')}
+                                className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${currentTab === 'timeline' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                            >
+                                <div className="flex items-center"><Clock className="w-4 h-4 mr-2" /> Timeline</div>
+                            </button>
+                            <button 
+                                onClick={() => setCurrentTab('list')}
+                                className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${currentTab === 'list' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                            >
+                                <div className="flex items-center"><ListIcon className="w-4 h-4 mr-2" /> Full List</div>
+                            </button>
+                        </div>
+                    </header>
+
+                    <main className="max-w-4xl mx-auto">
+                        
+                        {/* FLASHCARD MODE */}
+                        {currentTab === 'flashcards' && (
+                        <div className="flex flex-col items-center">
+                            
+                            {/* Filters */}
+                            <div className="flex flex-wrap gap-2 mb-6 justify-center">
+                                {['all', 'Germany', 'Italy', 'Austria/Ottoman', 'Russia'].map(cat => (
+                                    <button
+                                    key={cat}
+                                    onClick={() => setFilter(cat)}
+                                    className={`px-3 py-1 rounded-full text-xs font-semibold border ${filter === cat ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}`}
+                                    >
+                                    {cat === 'all' ? 'All Regions' : cat}
+                                    </button>
+                                ))}
+                            </div>
+
+                            {/* Card Container */}
+                            <div className="w-full max-w-xl perspective-1000 group">
+                                <div 
+                                    className={`relative w-full h-80 transition-all duration-500 transform-style-3d cursor-pointer ${isFlipped ? 'rotate-y-180' : ''}`}
+                                    onClick={() => setIsFlipped(!isFlipped)}
+                                >
+                                    {/* Front */}
+                                    <div className="absolute w-full h-full bg-white rounded-2xl shadow-xl border border-slate-200 p-8 flex flex-col justify-between backface-hidden">
+                                        <div className="flex justify-between items-start">
+                                            <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide">
+                                            {filteredCards[currentCardIndex].category}
+                                            </span>
+                                            <span className="text-slate-400 text-xs">
+                                            {currentCardIndex + 1} / {filteredCards.length}
+                                            </span>
+                                        </div>
+                                        <div className="text-center">
+                                            <h2 className="text-3xl font-bold text-slate-800 mb-2">
+                                            {filteredCards[currentCardIndex].term}
+                                            </h2>
+                                            <p className="text-slate-400 text-sm mt-4 italic">(Tap to flip)</p>
+                                        </div>
+                                        <div className="flex justify-center">
+                                            {masteredCards.includes(filteredCards[currentCardIndex].id) && (
+                                            <span className="flex items-center text-green-500 text-sm font-medium">
+                                                <CheckCircle className="w-4 h-4 mr-1" /> Mastered
+                                            </span>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Back */}
+                                    <div className="absolute w-full h-full bg-slate-800 text-white rounded-2xl shadow-xl p-8 flex flex-col justify-between rotate-y-180 backface-hidden">
+                                        <div className="overflow-y-auto no-scrollbar">
+                                            <h3 className="text-xl font-bold text-blue-300 mb-2 border-b border-slate-600 pb-2">
+                                            Definition
+                                            </h3>
+                                            <p className="text-lg leading-relaxed mb-4">
+                                            {filteredCards[currentCardIndex].definition}
+                                            </p>
+                                            
+                                            <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wide mb-1">
+                                            Context / Explanation
+                                            </h3>
+                                            <p className="text-sm text-slate-300 mb-4 leading-relaxed">
+                                            {filteredCards[currentCardIndex].explanation}
+                                            </p>
+                                        </div>
+
+                                        <div className="bg-slate-700/50 p-3 rounded-lg border border-slate-600 mt-2">
+                                            <h4 className="flex items-center text-yellow-400 text-xs font-bold uppercase mb-1">
+                                            <Brain className="w-3 h-3 mr-1" /> Memory Trick
+                                            </h4>
+                                            <p className="text-sm text-yellow-100 italic">
+                                            "{filteredCards[currentCardIndex].trick}"
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Controls */}
+                            <div className="flex items-center gap-6 mt-8">
+                                <button 
+                                    onClick={handlePrev}
+                                    className="p-3 rounded-full bg-white text-slate-700 shadow-md hover:bg-slate-50 border border-slate-200 transition-transform active:scale-95"
+                                >
+                                    <ChevronLeft className="w-6 h-6" />
+                                </button>
+
+                                <button 
+                                    onClick={() => toggleMastery(filteredCards[currentCardIndex].id)}
+                                    className={`flex items-center px-6 py-3 rounded-full font-bold shadow-md transition-all ${masteredCards.includes(filteredCards[currentCardIndex].id) ? 'bg-green-100 text-green-700 border border-green-200' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'}`}
+                                >
+                                    {masteredCards.includes(filteredCards[currentCardIndex].id) ? 'Mastered' : 'Mark as Mastered'}
+                                </button>
+
+                                <button 
+                                    onClick={handleNext}
+                                    className="p-3 rounded-full bg-white text-slate-700 shadow-md hover:bg-slate-50 border border-slate-200 transition-transform active:scale-95"
+                                >
+                                    <ChevronRight className="w-6 h-6" />
+                                </button>
+                            </div>
+                            
+                            <div className="mt-4 text-slate-400 text-sm">
+                                Mastered: {masteredCards.length} / {flashcards.length}
+                            </div>
+                        </div>
+                        )}
+
+                        {/* TIMELINE MODE */}
+                        {currentTab === 'timeline' && (
+                        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
+                            <h2 className="text-xl font-bold mb-6 flex items-center">
+                            <Clock className="w-5 h-5 mr-2 text-blue-600" />
+                            Chronological Timeline (1815 - 1905)
+                            </h2>
+                            <div className="relative border-l-2 border-slate-200 ml-3 space-y-8">
+                            {timelineData.map((item, idx) => (
+                                <div key={idx} className="relative pl-8">
+                                <div className="absolute -left-[9px] top-1 w-4 h-4 rounded-full bg-blue-500 border-4 border-white shadow-sm"></div>
+                                <div className="flex flex-col sm:flex-row sm:items-baseline gap-2">
+                                    <span className="font-bold text-blue-600 text-lg w-16 shrink-0">{item.year}</span>
+                                    <div>
+                                    <h3 className="font-bold text-slate-800 text-lg">{item.event}</h3>
+                                    <span className="text-xs font-bold uppercase tracking-wider text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full mb-1 inline-block">
+                                        {item.country}
+                                    </span>
+                                    <p className="text-slate-600 mt-1">{item.detail}</p>
+                                    </div>
+                                </div>
+                                </div>
+                            ))}
+                            </div>
+                        </div>
+                        )}
+
+                        {/* LIST MODE */}
+                        {currentTab === 'list' && (
+                        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                            <div className="flex justify-between items-center mb-6">
+                            <h2 className="text-xl font-bold flex items-center">
+                                <BookOpen className="w-5 h-5 mr-2 text-blue-600" />
+                                Study List
+                            </h2>
+                            <div className="text-sm text-slate-500">
+                                {flashcards.length} Terms
+                            </div>
+                            </div>
+                            
+                            <div className="grid gap-4">
+                            {flashcards.map((card) => (
+                                <div key={card.id} className="border border-slate-100 rounded-lg p-4 hover:border-blue-200 transition-colors bg-slate-50">
+                                <div className="flex justify-between items-start mb-2">
+                                    <h3 className="font-bold text-slate-900">{card.term}</h3>
+                                    <span className="text-xs font-semibold text-slate-500 bg-white border border-slate-200 px-2 py-1 rounded">
+                                    {card.category}
+                                    </span>
+                                </div>
+                                <p className="text-slate-700 text-sm mb-2">{card.definition}</p>
+                                <p className="text-xs text-yellow-700 italic bg-yellow-50 p-2 rounded inline-block">
+                                    💡 Tip: {card.trick}
+                                </p>
+                                </div>
+                            ))}
+                            </div>
+                        </div>
+                        )}
+
+                    </main>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<FlashcardApp />);
+    </script>
+</body>
+</html>
